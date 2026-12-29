@@ -9,6 +9,10 @@ npm run dev
 
 表示された URL をブラウザで開いてください。プロダクションビルドは `npm run build` で作成できます。表示用フォントの読み込みにはインターネット接続が必要です。
 
+## GitHub Pages への公開
+
+リポジトリの **Settings → Pages → Build and deployment → Source** で **GitHub Actions** を選択してください。その後、`main` ブランチへの push、または Actions の **Deploy to GitHub Pages** の手動実行でビルド・公開されます。リポジトリ名に合わせたパスでビルドされます。
+
 ## 操作
 
 - 「探索をはじめる」を押すと、音声が再生され、マウスカーソルが固定されます。
