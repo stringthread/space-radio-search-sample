@@ -16,7 +16,7 @@ button{font:inherit}
 .brand strong,.brand span:not(.brand-mark){display:block}
 .brand strong{font-size:14px;letter-spacing:.18em}
 .brand div span{margin-top:5px;font:8px var(--mono);letter-spacing:.13em;color:#6b9679}
-.topbar-right,.section-label,.readout-label,.signal-heading,.signal-caption,.signal-state,.radar-overlay,.frequency-hint,.footer,.eyebrow{font-family:var(--mono);letter-spacing:.08em}
+.topbar-right,.section-label,.readout-label,.signal-heading,.signal-state,.radar-overlay,.frequency-hint,.footer,.eyebrow{font-family:var(--mono);letter-spacing:.08em}
 .topbar-right{font-size:10px;color:#8eb59b}
 .status-dot,.state-light{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#a4f9bd;box-shadow:0 0 9px #8bffae}
 .topbar-separator{margin:0 12px;color:#345a42}
@@ -31,11 +31,7 @@ h1{font-size:27px;line-height:1.55;letter-spacing:.04em;margin:28px 0 15px;font-
 .readout-label span{float:right;color:#63826c;font-family:"Noto Sans JP",sans-serif;letter-spacing:0}
 .coordinates{display:flex;gap:25px;margin-top:16px}
 .coordinates div{white-space:nowrap}.coordinates small{font:10px var(--mono);color:#688c71;margin-right:7px}.coordinates strong{font:25px var(--mono);letter-spacing:-.08em;color:#c8fbd4}.coordinates em{font:11px var(--mono);font-style:normal;color:#729b7c;margin-left:4px}
-.signal-heading{display:flex;justify-content:space-between;align-items:end;font-size:9px;color:#b5dec1}
-.signal-heading strong{font:25px var(--mono);color:#c8fbd4}.signal-heading strong span{font-size:10px;color:#75987e}
-.signal-meter{height:5px;margin:12px 0 8px;background:repeating-linear-gradient(90deg,#173b25 0,#173b25 8px,transparent 8px,transparent 11px)}
-.signal-meter>span{display:block;width:0;height:100%;background:#a4f9bd;box-shadow:0 0 10px #62d880}
-.signal-caption{display:flex;justify-content:space-between;font-size:8px;color:#52735b}
+.signal-heading{font-size:9px;color:#b5dec1}
 .signal-state{margin-top:22px;font-size:9px;color:#83aa8c}.signal-state .state-light{width:5px;height:5px;background:#668b6f;box-shadow:none}.signal-state.active .state-light{background:#a4f9bd;box-shadow:0 0 9px #8bffae}
 .radar-overlay{position:absolute;left:50%;top:50%;width:min(68vh,58vw);height:min(68vh,58vw);transform:translate(-50%,-50%);pointer-events:none;font-size:8px;color:#688d72}
 .radar-top,.radar-bottom{position:absolute;left:0;right:0;display:flex;justify-content:space-between}.radar-top{top:-31px}.radar-bottom{bottom:-31px}.radar-bottom span:nth-child(2){color:#9df6b3}
@@ -84,4 +80,4 @@ h1{font-size:27px;line-height:1.55;letter-spacing:.04em;margin:28px 0 15px;font-
 @keyframes vibrate{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
 @media (prefers-reduced-motion:reduce){.interface.locked-on,.signal-border,.found-marker-dot:after,.discovery-effect{animation:none}.signal-border{opacity:.65}.discovery-effect{display:none}}
 @media (max-width:900px){.left-panel{width:190px}.left-panel h1{font-size:21px}.description{font-size:10px}.coordinates{gap:12px}.coordinates strong{font-size:20px}.frequency-panel{width:110px}.discovery-log{width:190px}.radar-overlay{width:min(58vh,55vw);height:min(58vh,55vw)}.controls{gap:10px}.footer-code{display:none}}
-@media (max-width:650px){.topbar{height:64px}.brand strong{font-size:11px}.brand div span{font-size:7px}.topbar-right{font-size:8px}.left-panel{top:80px;width:150px}.left-panel h1,.description,.left-panel .divider:first-of-type{display:none}.left-panel .readout-label{margin-top:18px;font-size:8px}.readout-label span{display:none}.coordinates{display:block;margin-top:8px}.coordinates div{margin-bottom:5px}.coordinates strong{font-size:17px}.left-panel .divider{margin:14px 0}.signal-heading{font-size:8px}.signal-heading strong{font-size:18px}.signal-state{font-size:8px;margin-top:13px}.frequency-panel{top:80px;width:90px}.frequency-value{margin-top:17px}.frequency-value strong{font-size:30px}.frequency-scale{height:24vh;margin-top:22px}.radar-overlay{width:70vw;height:70vw}.radar-top,.radar-bottom{font-size:7px}.footer{height:55px}.controls span:not(:first-child){display:none}.sound-toggle{font-size:9px}.frequency-hint{font-size:8px}.discovery-log{width:150px;bottom:65px;max-height:20vh}.mission-result{bottom:68px;width:min(280px,calc(100% - 32px))}.source-tooltip{width:180px}}
+@media (max-width:650px){.topbar{height:64px}.brand strong{font-size:11px}.brand div span{font-size:7px}.topbar-right{font-size:8px}.left-panel{top:80px;width:150px}.left-panel h1,.description,.left-panel .divider:first-of-type{display:none}.left-panel .readout-label{margin-top:18px;font-size:8px}.readout-label span{display:none}.coordinates{display:block;margin-top:8px}.coordinates div{margin-bottom:5px}.coordinates strong{font-size:17px}.left-panel .divider{margin:14px 0}.signal-heading{font-size:8px}.signal-state{font-size:8px;margin-top:13px}.frequency-panel{top:80px;width:90px}.frequency-value{margin-top:17px}.frequency-value strong{font-size:30px}.frequency-scale{height:24vh;margin-top:22px}.radar-overlay{width:70vw;height:70vw}.radar-top,.radar-bottom{font-size:7px}.footer{height:55px}.controls span:not(:first-child){display:none}.sound-toggle{font-size:9px}.frequency-hint{font-size:8px}.discovery-log{width:150px;bottom:65px;max-height:20vh}.mission-result{bottom:68px;width:min(280px,calc(100% - 32px))}.source-tooltip{width:180px}}

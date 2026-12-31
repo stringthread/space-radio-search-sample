@@ -215,7 +215,6 @@ export default function App() {
   };
 
   const position = (frequency - 200) / 800 * 100;
-  const strength = Math.round(reading.strength * 100);
   const foundSources = SOURCES.slice(0, foundCount);
 
   return (
@@ -265,9 +264,7 @@ export default function App() {
           <div><small>EL</small><strong>{reading.elevation}</strong><em>°</em></div>
         </div>
         <div className="divider" />
-        <div className="signal-heading"><span>SIGNAL STRENGTH</span><strong>{String(strength).padStart(2, "0")}<span>%</span></strong></div>
-        <div className="signal-meter" role="meter" aria-label="信号強度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={strength}><span style={{ width: `${strength}%` }} /></div>
-        <div className="signal-caption"><span>NO SIGNAL</span><span>STRONG</span></div>
+        <div className="signal-heading">SIGNAL STRENGTH</div>
         <div className={`signal-state${reading.strength > 0 || phase === "found" || phase === "clear" ? " active" : ""}`}><span className="state-light" /><span>{phase === "clear" ? "ALL SIGNALS FOUND" : phase === "found" ? "SIGNAL LOCKED" : reading.strength > 0 ? "SIGNAL DETECTED" : "SCANNING FOR SIGNAL"}</span></div>
       </section>
       {foundCount > 0 && <section className="discovery-log" aria-label="発見済みの発信源">
