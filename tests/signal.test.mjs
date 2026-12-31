@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { canDiscover, directionalStrength } from "../src/signal.ts";
 
-test("directional strength depends only on direction", () => {
+test("directional strength follows the cosine attenuation curve", () => {
   assert.equal(directionalStrength(0), 1);
-  assert.ok(Math.abs(directionalStrength(Math.PI / 3) - 0.5) < 1e-12);
-  assert.equal(directionalStrength(Math.PI / 2), 0);
+  assert.ok(Math.abs(directionalStrength(Math.PI / 4) - 0.25) < 0.0002);
+  assert.ok(directionalStrength(Math.PI / 2) < 1e-12);
   assert.equal(directionalStrength(Math.PI), 0);
 });
 

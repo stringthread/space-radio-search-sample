@@ -1,5 +1,9 @@
+// 45°で振幅倍率が約0.25になるように設定。
+const directionalLambda = 6.24;
+
 export function directionalStrength(angle: number): number {
-  return angle >= Math.PI / 2 ? 0 : Math.max(0, Math.cos(angle));
+  const cosine = Math.cos(angle);
+  return Math.max(0, cosine) / (1 + directionalLambda * (1 - cosine));
 }
 
 export function canDiscover(angle: number, frequency: number, sourceFrequency: number): boolean {
