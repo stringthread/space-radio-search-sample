@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canDiscover, directionalStrength, evaluateSignals, isMarkerInRange, markerFrequencyStrength, sourceStrength } from "../src/signal.ts";
+import { canDiscover, directionalStrength, evaluateSignals, isMarkerInRange, markerFrequencyStrength, sourceStrength, strongestSourceStrength } from "../src/signal.ts";
 
 test("directional strength follows the cosine attenuation curve", () => {
   assert.equal(directionalStrength(0), 1);
@@ -34,6 +34,14 @@ test("frequency attenuation applies to each source only while tuning", () => {
   assert.equal(sourceStrength(direction, 1000, 440, false), direction);
   assert.equal(sourceStrength(direction, 1000, 440, true), direction * markerFrequencyStrength(1000, 440));
   assert.equal(sourceStrength(direction, 440, 440, true), direction);
+});
+
+test("border strength uses the strongest source after tuning attenuation", () => {
+  const signals = [{ strength: 1, frequency: 200 }, { strength: 0.6, frequency: 1000 }];
+  assert.equal(strongestSourceStrength(signals, 1000, false), 1);
+  assert.equal(strongestSourceStrength(signals, 1000, true), 0.6);
+  assert.equal(strongestSourceStrength(signals, 200, true), sourceStrength(1, 200, 200, true));
+  assert.equal(strongestSourceStrength([], 1000, true), 0);
 });
 
 test("multiple undiscovered sources are received and discovered independently", () => {

@@ -35,6 +35,15 @@ export function sourceStrength(
   );
 }
 
+export function strongestSourceStrength(
+  signals: readonly { strength: number; frequency: number }[],
+  frequency: number,
+  tuned: boolean,
+): number {
+  return Math.max(0, ...signals.map((signal) =>
+    sourceStrength(signal.strength, frequency, signal.frequency, tuned)));
+}
+
 export function canDiscover(
   angle: number,
   frequency: number,
