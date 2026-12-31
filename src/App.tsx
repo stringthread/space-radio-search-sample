@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { AnimationEvent, CSSProperties } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
 import { SOURCES } from "./sources";
@@ -14,6 +14,12 @@ interface AudioSystem {
 
 const sourceGainLevel = 0.025;
 const tunedGainLevel = 0.0125;
+
+function setTunedGain(audio: AudioSystem, value: number) {
+  const now = audio.context.currentTime;
+  audio.tunedGain.gain.cancelScheduledValues(now);
+  audio.tunedGain.gain.setTargetAtTime(value, now, 0.03);
+}
 
 const initialReading: RadarReading = {
   azimuth: "000.0", elevation: "+00.0", strength: 0, locked: false, activeMarker: null, foundMarkers: [],
@@ -36,11 +42,14 @@ export default function App() {
   const audioRef = useRef<AudioSystem | null>(null);
   const soundRef = useRef(false);
   const directionStrengthRef = useRef(0);
+  const discoveryRequestedRef = useRef(false);
+  const isolatingRef = useRef(false);
   const [reading, setReading] = useState(initialReading);
   const [frequency, setFrequency] = useState(500);
   const [phase, setPhase] = useState<RadarState["phase"]>("idle");
   const [foundCount, setFoundCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [isolating, setIsolating] = useState(false);
   const [vibrate, setVibrate] = useState(false);
   const [burstIndex, setBurstIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
@@ -59,9 +68,11 @@ export default function App() {
     if (!canvas) return;
     let disposeRadar: (() => void) | undefined;
     try {
-      disposeRadar = createRadar(canvas, radarRef.current, (next, directionStrength) => {
+      disposeRadar = createRadar(canvas, radarRef.current, (next) => {
         const state = radarRef.current;
-        if (next.locked && state.phase === "searching") {
+        const discoveryRequested = discoveryRequestedRef.current;
+        discoveryRequestedRef.current = false;
+        if (discoveryRequested && next.locked && state.phase === "searching") {
           setBurstIndex(state.targetIndex);
           state.foundCount += 1;
           state.phase = state.foundCount === SOURCES.length ? "clear" : "found";
@@ -70,18 +81,18 @@ export default function App() {
           setVibrate(true);
           const audio = audioRef.current;
           if (audio) {
-            audio.tunedGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
+            setTunedGain(audio, 0);
             audio.sourceGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
           }
           if (document.pointerLockElement === canvas) document.exitPointerLock();
         }
         setReading((previous) => sameReading(previous, next) ? previous : next);
-        if (directionStrengthRef.current !== directionStrength) {
-          directionStrengthRef.current = directionStrength;
+        if (directionStrengthRef.current !== next.strength) {
+          directionStrengthRef.current = next.strength;
           const audio = audioRef.current;
           if (audio) {
             audio.sourceGain.gain.setTargetAtTime(
-              soundRef.current && state.phase === "searching" ? sourceGainLevel * directionStrength : 0,
+              soundRef.current && state.phase === "searching" ? sourceGainLevel * next.strength : 0,
               audio.context.currentTime, 0.03,
             );
           }
@@ -108,13 +119,42 @@ export default function App() {
         changeFrequency(event.key === "ArrowUp" ? 5 : -5);
       }
     };
+    const setIsolation = (active: boolean) => {
+      if (isolatingRef.current === active) return;
+      isolatingRef.current = active;
+      setIsolating(active);
+      const audio = audioRef.current;
+      if (audio && soundRef.current && radarRef.current.phase === "searching") {
+        setTunedGain(audio, active ? 0 : tunedGainLevel);
+      }
+    };
+    const mouseDown = (event: MouseEvent) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      setIsolation(true);
+    };
+    const mouseUp = (event: MouseEvent) => {
+      if (event.button === 1) setIsolation(false);
+    };
+    const releaseIsolation = () => setIsolation(false);
+    const pointerLockChange = () => {
+      if (document.pointerLockElement !== canvas) releaseIsolation();
+    };
     document.addEventListener("mousemove", move);
     document.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("keydown", keydown);
+    document.addEventListener("mousedown", mouseDown);
+    document.addEventListener("mouseup", mouseUp);
+    document.addEventListener("pointerlockchange", pointerLockChange);
+    window.addEventListener("blur", releaseIsolation);
     return () => {
       document.removeEventListener("mousemove", move);
       document.removeEventListener("wheel", wheel);
       document.removeEventListener("keydown", keydown);
+      document.removeEventListener("mousedown", mouseDown);
+      document.removeEventListener("mouseup", mouseUp);
+      document.removeEventListener("pointerlockchange", pointerLockChange);
+      window.removeEventListener("blur", releaseIsolation);
       disposeRadar?.();
       const audio = audioRef.current;
       audioRef.current = null;
@@ -159,7 +199,7 @@ export default function App() {
       audio.signal.frequency.setTargetAtTime(source.frequency, audio.context.currentTime, 0.02);
       soundRef.current = true;
       setSoundEnabled(true);
-      audio.tunedGain.gain.setTargetAtTime(tunedGainLevel, audio.context.currentTime, 0.03);
+      setTunedGain(audio, isolatingRef.current ? 0 : tunedGainLevel);
       audio.sourceGain.gain.setTargetAtTime(sourceGainLevel * directionStrengthRef.current, audio.context.currentTime, 0.03);
     } catch (error) {
       console.error("音声を開始できませんでした:", error);
@@ -176,7 +216,7 @@ export default function App() {
     setSoundEnabled(false);
     const audio = audioRef.current;
     if (audio) {
-      audio.tunedGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
+      setTunedGain(audio, 0);
       audio.sourceGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
     }
   };
@@ -199,6 +239,22 @@ export default function App() {
     }
   };
 
+  const clickSky = () => {
+    if (radarRef.current.phase !== "searching") return;
+    discoveryRequestedRef.current = true;
+    if (document.pointerLockElement !== canvasRef.current) lockPointer();
+  };
+
+  const pulseSound = (event: AnimationEvent<HTMLDivElement>) => {
+    if (event.animationName !== "signal-ripple" || event.pseudoElement !== "::after") return;
+    const audio = audioRef.current;
+    if (!audio || !soundRef.current || isolatingRef.current || radarRef.current.phase !== "searching" || directionStrengthRef.current <= 0) return;
+    const now = audio.context.currentTime;
+    audio.tunedGain.gain.cancelScheduledValues(now);
+    audio.tunedGain.gain.setValueAtTime(tunedGainLevel * 1.1, now);
+    audio.tunedGain.gain.linearRampToValueAtTime(tunedGainLevel, now + 0.8);
+  };
+
   const start = () => {
     radarRef.current.phase = "searching";
     setPhase("searching");
@@ -210,6 +266,7 @@ export default function App() {
     radarRef.current.targetIndex = radarRef.current.foundCount;
     radarRef.current.phase = "searching";
     directionStrengthRef.current = 0;
+    discoveryRequestedRef.current = false;
     setVibrate(false);
     setBurstIndex(null);
     setPhase("searching");
@@ -224,12 +281,12 @@ export default function App() {
     <main className={`interface${vibrate ? " locked-on" : ""}`} onAnimationEnd={(event) => {
       if (event.target === event.currentTarget) setVibrate(false);
     }}>
-      <canvas ref={canvasRef} id="sky" aria-label="電波探索レーダー" onClick={lockPointer} />
+      <canvas ref={canvasRef} id="sky" aria-label="電波探索レーダー" onClick={clickSky} />
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />
-      {phase === "searching" && reading.strength > 0 && <div className="signal-border" aria-hidden="true"
-        style={{ "--signal-strength": reading.strength } as CSSProperties} />}
-      {phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
+      <div className={`signal-border${isolating ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
+        style={{ "--signal-strength": phase === "searching" ? reading.strength : 0 } as CSSProperties} />
+      {!isolating && phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
         left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength * 0.28,
       }} />}
       {reading.foundMarkers.map((marker) => {
@@ -238,8 +295,8 @@ export default function App() {
         const flip = marker.x > (canvasRef.current?.clientWidth ?? 0) - 260;
         const up = marker.y > (canvasRef.current?.clientHeight ?? 0) - 160;
         return <div key={source.id} className={`found-marker${flip ? " flip" : ""}${up ? " up" : ""}`} style={{ left: marker.x, top: marker.y }}>
-          <span className="found-marker-dot" />
-          {burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
+          {!isolating && <span className="found-marker-dot" />}
+          {!isolating && burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
             <span className="discovery-ripple" />
             {Array.from({ length: 8 }, (_, index) => <span key={index} className="discovery-particle"
               style={{ "--angle": `${index * 45}deg` } as CSSProperties} />)}
@@ -300,7 +357,7 @@ export default function App() {
         <div className="start-icon" aria-hidden="true"><span>✳</span></div>
         <div className="eyebrow">INCOMING TRANSMISSION <span>／</span> 受信準備</div>
         <h2>宇宙に、耳を澄ませる。</h2>
-        <p>マウスでアンテナの向きを変え、スクロールで周波数を調整。<br />音のうなりを頼りに、5つの信号を見つけましょう。</p>
+        <p>マウスで向きを変え、スクロールで周波数を調整。<br />向きと周波数を合わせてクリックし、信号を発見しましょう。<br />ホイールボタンを押すと、発信源の音に集中できます。</p>
         <button type="button" onClick={start}>探索をはじめる <span>↗</span></button>
         <small>音が流れます。音量にご注意ください。<br />クリックするとカーソルが固定されます。</small>
       </div></div>}
