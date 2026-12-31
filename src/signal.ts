@@ -19,6 +19,10 @@ export function markerFrequencyStrength(
   return Math.exp(-0.5 * (distance / markerFrequencySigma) ** 2);
 }
 
+export function isMarkerInRange(angle: number): boolean {
+  return angle <= Math.PI / 30;
+}
+
 export function sourceStrength(
   directionStrength: number,
   frequency: number,

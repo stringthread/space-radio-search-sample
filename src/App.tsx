@@ -60,13 +60,13 @@ export default function App() {
   const soundRef = useRef(false);
   const directionStrengthsRef = useRef<number[]>(SOURCES.map(() => 0));
   const discoveryRequestedRef = useRef(false);
-  const isolatingRef = useRef(false);
+  const tuningModeRef = useRef(false);
   const [reading, setReading] = useState(initialReading);
   const [frequency, setFrequency] = useState(500);
   const [phase, setPhase] = useState<RadarState["phase"]>("idle");
   const [foundIndices, setFoundIndices] = useState<number[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [isolating, setIsolating] = useState(false);
+  const [tuningMode, setTuningMode] = useState(false);
   const [vibrate, setVibrate] = useState(false);
   const [burstIndex, setBurstIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
@@ -79,7 +79,7 @@ export default function App() {
     const audio = audioRef.current;
     if (audio) {
       audio.tuned.frequency.setTargetAtTime(next, audio.context.currentTime, 0.02);
-      updateSourceGains(audio, directionStrengthsRef.current, next, isolatingRef.current, soundRef.current);
+      updateSourceGains(audio, directionStrengthsRef.current, next, tuningModeRef.current, soundRef.current);
     }
   }, []);
 
@@ -108,7 +108,7 @@ export default function App() {
         setReading((previous) => sameReading(previous, next) ? previous : next);
         directionStrengthsRef.current = next.sourceStrengths;
         const audio = audioRef.current;
-        if (audio) updateSourceGains(audio, next.sourceStrengths, state.frequency, isolatingRef.current,
+        if (audio) updateSourceGains(audio, next.sourceStrengths, state.frequency, tuningModeRef.current,
           soundRef.current && state.phase === "searching");
       });
     } catch (error) {
@@ -132,43 +132,27 @@ export default function App() {
         changeFrequency(event.key === "ArrowUp" ? 5 : -5);
       }
     };
-    const setIsolation = (active: boolean) => {
-      if (isolatingRef.current === active) return;
-      isolatingRef.current = active;
-      setIsolating(active);
+    const mouseDown = (event: MouseEvent) => {
+      if (event.button !== 1 || radarRef.current.phase !== "searching") return;
+      event.preventDefault();
+      const active = !tuningModeRef.current;
+      tuningModeRef.current = active;
+      setTuningMode(active);
       const audio = audioRef.current;
       if (audio && soundRef.current && radarRef.current.phase === "searching") {
         setTunedGain(audio, active ? tunedGainLevel : 0);
         updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, active, true);
       }
     };
-    const mouseDown = (event: MouseEvent) => {
-      if (event.button !== 1) return;
-      event.preventDefault();
-      setIsolation(true);
-    };
-    const mouseUp = (event: MouseEvent) => {
-      if (event.button === 1) setIsolation(false);
-    };
-    const releaseIsolation = () => setIsolation(false);
-    const pointerLockChange = () => {
-      if (document.pointerLockElement !== canvas) releaseIsolation();
-    };
     document.addEventListener("mousemove", move);
     document.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("keydown", keydown);
     document.addEventListener("mousedown", mouseDown);
-    document.addEventListener("mouseup", mouseUp);
-    document.addEventListener("pointerlockchange", pointerLockChange);
-    window.addEventListener("blur", releaseIsolation);
     return () => {
       document.removeEventListener("mousemove", move);
       document.removeEventListener("wheel", wheel);
       document.removeEventListener("keydown", keydown);
       document.removeEventListener("mousedown", mouseDown);
-      document.removeEventListener("mouseup", mouseUp);
-      document.removeEventListener("pointerlockchange", pointerLockChange);
-      window.removeEventListener("blur", releaseIsolation);
       disposeRadar?.();
       const audio = audioRef.current;
       audioRef.current = null;
@@ -216,8 +200,8 @@ export default function App() {
       audio.tuned.frequency.setTargetAtTime(radarRef.current.frequency, audio.context.currentTime, 0.02);
       soundRef.current = true;
       setSoundEnabled(true);
-      setTunedGain(audio, isolatingRef.current ? tunedGainLevel : 0);
-      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, isolatingRef.current, true);
+      setTunedGain(audio, tuningModeRef.current ? tunedGainLevel : 0);
+      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, tuningModeRef.current, true);
     } catch (error) {
       console.error("音声を開始できませんでした:", error);
       setNotice("音声を開始できませんでした。SOUND を押して再試行してください。");
@@ -234,7 +218,7 @@ export default function App() {
     const audio = audioRef.current;
     if (audio) {
       setTunedGain(audio, 0);
-      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, isolatingRef.current, false);
+      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, tuningModeRef.current, false);
     }
   };
 
@@ -265,7 +249,7 @@ export default function App() {
   const pulseSound = (event: AnimationEvent<HTMLDivElement>) => {
     if (event.animationName !== "signal-ripple" || event.pseudoElement !== "::after") return;
     const audio = audioRef.current;
-    if (!audio || !soundRef.current || !isolatingRef.current || radarRef.current.phase !== "searching" ||
+    if (!audio || !soundRef.current || !tuningModeRef.current || radarRef.current.phase !== "searching" ||
       !directionStrengthsRef.current.some((strength) => strength > 0)) return;
     const now = audio.context.currentTime;
     audio.tunedGain.gain.cancelScheduledValues(now);
@@ -303,9 +287,9 @@ export default function App() {
       <canvas ref={canvasRef} id="sky" aria-label="電波探索レーダー" onClick={clickSky} />
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />
-      <div className={`signal-border${isolating ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
+      <div className={`signal-border${tuningMode ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
         style={{ "--signal-strength": phase === "searching" ? reading.strength : 0 } as CSSProperties} />
-      {!isolating && phase === "searching" && reading.activeMarkers.map((marker) =>
+      {tuningMode && phase === "searching" && reading.activeMarkers.map((marker) =>
         <div key={marker.index} className="active-source" aria-hidden="true" style={{
           left: marker.x, top: marker.y,
           opacity: marker.strength * 0.28 * markerFrequencyStrength(frequency, SOURCES[marker.index].frequency),
@@ -316,8 +300,8 @@ export default function App() {
         const flip = marker.x > (canvasRef.current?.clientWidth ?? 0) - 260;
         const up = marker.y > (canvasRef.current?.clientHeight ?? 0) - 160;
         return <div key={source.id} className={`found-marker${flip ? " flip" : ""}${up ? " up" : ""}`} style={{ left: marker.x, top: marker.y }}>
-          {!isolating && <span className="found-marker-dot" />}
-          {!isolating && burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
+          {tuningMode && <span className="found-marker-dot" />}
+          {tuningMode && burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
             <span className="discovery-ripple" />
             {Array.from({ length: 8 }, (_, index) => <span key={index} className="discovery-particle"
               style={{ "--angle": `${index * 45}deg` } as CSSProperties} />)}
@@ -359,7 +343,9 @@ export default function App() {
       </div>
       <aside className="frequency-panel" aria-label="周波数調整">
         <div className="section-label"><span>02</span> FREQUENCY</div>
-        <div className="frequency-value"><strong>{frequency}</strong><span>Hz</span></div><p>受信周波数</p>
+        <div className={`frequency-value${tuningMode && soundEnabled && phase === "searching" ? "" : " tone-muted"}`}><strong>{frequency}</strong><span>Hz</span></div>
+        <p>受信周波数</p>
+        <div className={`frequency-mode${tuningMode ? " active" : ""}`} role="status">TONE MODE {tuningMode ? "ON" : "OFF"}</div>
         <div className="frequency-scale"><span className="scale-label top">1000</span><span className="scale-label bottom">200</span><div className="scale-track"><div className="scale-fill" style={{ height: `${position}%` }} /><div className="scale-marker" style={{ bottom: `${position}%` }} /></div><div className="scale-ticks" aria-hidden="true" /></div>
         <div className="frequency-hint"><span>↕</span> SCROLL TO TUNE</div>
         <div className="frequency-buttons"><button type="button" disabled={phase !== "searching"} aria-label="周波数を下げる" onClick={() => changeFrequency(-5)}>−</button><button type="button" disabled={phase !== "searching"} aria-label="周波数を上げる" onClick={() => changeFrequency(5)}>＋</button></div>
@@ -378,7 +364,7 @@ export default function App() {
         <div className="start-icon" aria-hidden="true"><span>✳</span></div>
         <div className="eyebrow">INCOMING TRANSMISSION <span>／</span> 受信準備</div>
         <h2>宇宙に、耳を澄ませる。</h2>
-        <p>マウスで向きを変え、スクロールで周波数を調整。<br />向きと周波数を合わせてクリックし、信号を発見しましょう。<br />ホイールボタンを押して調整周波数の音を鳴らせます。</p>
+        <p>マウスで向きを変え、スクロールで周波数を調整。<br />向きと周波数を合わせてクリックし、信号を発見しましょう。<br />ホイールクリックで調整音を切り替えます。</p>
         <button type="button" onClick={start}>探索をはじめる <span>↗</span></button>
         <small>音が流れます。音量にご注意ください。<br />クリックするとカーソルが固定されます。</small>
       </div></div>}

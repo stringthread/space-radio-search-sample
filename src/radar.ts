@@ -5,7 +5,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { evaluateSignals } from "./signal";
+import { evaluateSignals, isMarkerInRange } from "./signal";
 import { SOURCES } from "./sources";
 
 const radians = Math.PI / 180;
@@ -118,7 +118,7 @@ export function createRadar(
     };
     const activeMarkers: ActiveMarker[] = [];
     for (let i = 0; i < SOURCES.length; i++) {
-      if (signals.strengths[i] <= 0 || angles[i] > 3 * radians) continue;
+      if (signals.strengths[i] <= 0 || !isMarkerInRange(angles[i])) continue;
       const marker = project(i);
       if (marker) activeMarkers.push({ ...marker, strength: signals.strengths[i] });
     }

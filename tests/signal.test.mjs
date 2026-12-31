@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canDiscover, directionalStrength, evaluateSignals, markerFrequencyStrength, sourceStrength } from "../src/signal.ts";
+import { canDiscover, directionalStrength, evaluateSignals, isMarkerInRange, markerFrequencyStrength, sourceStrength } from "../src/signal.ts";
 
 test("directional strength follows the cosine attenuation curve", () => {
   assert.equal(directionalStrength(0), 1);
@@ -22,6 +22,11 @@ test("frequency response is flat within half an octave and Gaussian beyond it", 
   assert.ok(Math.abs(above - Math.exp(-0.5)) < 1e-12);
   assert.ok(Math.abs(below - above) < 1e-12);
   assert.ok(Math.abs(markerFrequencyStrength(880 * edgeRatio * sigmaRatio, 880) - above) < 1e-12);
+});
+
+test("active markers are visible within six degrees", () => {
+  assert.equal(isMarkerInRange(Math.PI / 30), true);
+  assert.equal(isMarkerInRange(Math.PI / 30 + 1e-6), false);
 });
 
 test("frequency attenuation applies to each source only while tuning", () => {

@@ -40,7 +40,9 @@ h1{font-size:27px;line-height:1.55;letter-spacing:.04em;margin:28px 0 15px;font-
 .radar-center.locked{border-radius:1px;border-color:#d5ffe0;box-shadow:0 0 10px rgba(164,255,185,.5)}.radar-center.locked span{border-radius:0;transform:rotate(45deg)}
 .frequency-panel{position:absolute;top:19%;right:4.15%;width:150px}
 .frequency-value{display:flex;align-items:baseline;gap:7px;margin-top:27px}.frequency-value strong{font:42px var(--mono);letter-spacing:-.1em;color:#d0ffdb}.frequency-value span{font:11px var(--mono);color:#8cb495}
+.frequency-value.tone-muted strong{opacity:.4}
 .frequency-panel p{font-size:10px;color:#6c8c75;margin:4px 0 0}
+.frequency-mode{margin-top:8px;font:9px var(--mono);letter-spacing:.08em;color:#557c65;white-space:nowrap}.frequency-mode.active{color:#a4f9bd}
 .frequency-scale{position:relative;height:min(36vh,300px);margin:30px 0 22px 10px}
 .scale-track{position:absolute;top:0;bottom:0;left:43px;width:4px;background:#1a3b28}.scale-fill{position:absolute;left:0;bottom:0;width:100%;background:#9df5b2;box-shadow:0 0 10px #5fe18a}.scale-marker{position:absolute;left:-6px;width:16px;height:3px;background:#ddffe4;box-shadow:0 0 9px #a4f9bd;transform:translateY(50%)}
 .scale-ticks{position:absolute;left:58px;top:0;bottom:0;width:17px;background:repeating-linear-gradient(to bottom,#52775c 0,#52775c 1px,transparent 1px,transparent 10%)}
