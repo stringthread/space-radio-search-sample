@@ -12,6 +12,8 @@ interface AudioSystem {
   sourceGain: GainNode;
 }
 
+const sourceGainLevel = 0.0125;
+
 const initialReading: RadarReading = {
   azimuth: "000.0", elevation: "+00.0", strength: 0, locked: false, activeMarker: null, foundMarkers: [],
 };
@@ -78,7 +80,7 @@ export default function App() {
           const audio = audioRef.current;
           if (audio) {
             audio.sourceGain.gain.setTargetAtTime(
-              soundRef.current && state.phase === "searching" ? 0.025 * strength : 0,
+              soundRef.current && state.phase === "searching" ? sourceGainLevel * strength : 0,
               audio.context.currentTime, 0.03,
             );
           }
@@ -157,7 +159,7 @@ export default function App() {
       soundRef.current = true;
       setSoundEnabled(true);
       audio.tunedGain.gain.setTargetAtTime(0.025, audio.context.currentTime, 0.03);
-      audio.sourceGain.gain.setTargetAtTime(0.025 * strengthRef.current, audio.context.currentTime, 0.03);
+      audio.sourceGain.gain.setTargetAtTime(sourceGainLevel * strengthRef.current, audio.context.currentTime, 0.03);
     } catch (error) {
       console.error("音声を開始できませんでした:", error);
       setNotice("音声を開始できませんでした。SOUND を押して再試行してください。");
