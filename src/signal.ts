@@ -1,11 +1,13 @@
-// 45°で振幅倍率が約0.25になるように設定。
-const directionalLambda = 6.24;
+// aLorenzが45°で約0.1になるように設定。
+const directionalLambda = 20.7;
 const markerFrequencySigma = Math.log2(1 + 200 / 440);
 const markerFrequencyFlatWidth = 0.5;
 
 export function directionalStrength(angle: number): number {
   const cosine = Math.cos(angle);
-  return Math.max(0, cosine) / (1 + directionalLambda * (1 - cosine));
+  const aLorenz = Math.max(0, cosine) / (1 + directionalLambda * (1 - cosine));
+  const aPeak = Math.pow(2, -Math.pow(Math.abs(angle) / (Math.PI / 30), 1.5));
+  return (aLorenz * 2) / 3 + aPeak / 3;
 }
 
 export function markerFrequencyStrength(
@@ -40,8 +42,12 @@ export function strongestSourceStrength(
   frequency: number,
   tuned: boolean,
 ): number {
-  return Math.max(0, ...signals.map((signal) =>
-    sourceStrength(signal.strength, frequency, signal.frequency, tuned)));
+  return Math.max(
+    0,
+    ...signals.map((signal) =>
+      sourceStrength(signal.strength, frequency, signal.frequency, tuned),
+    ),
+  );
 }
 
 export function canDiscover(
@@ -49,7 +55,7 @@ export function canDiscover(
   frequency: number,
   sourceFrequency: number,
 ): boolean {
-  return angle <= Math.PI / 360 && frequency === sourceFrequency;
+  return angle <= Math.PI / 180 && frequency === sourceFrequency;
 }
 
 export function evaluateSignals(
