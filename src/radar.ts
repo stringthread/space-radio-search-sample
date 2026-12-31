@@ -5,7 +5,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { signalStrength } from "./signal";
+import { directionalStrength, signalStrength } from "./signal";
 import { SOURCES } from "./sources";
 
 const radians = Math.PI / 180;
@@ -38,7 +38,7 @@ export interface RadarReading {
 export function createRadar(
   canvas: HTMLCanvasElement,
   state: RadarState,
-  onReading: (reading: RadarReading, strength: number) => void,
+  onReading: (reading: RadarReading, directionStrength: number) => void,
 ): () => void {
   const engine = new Engine(canvas, true);
   const scene = new Scene(engine);
@@ -124,7 +124,7 @@ export function createRadar(
       locked: state.phase === "searching" && angle <= 3 * radians && state.frequency === source.frequency,
       activeMarker: strength > 0 && angle <= 3 * radians ? project(state.targetIndex) : null,
       foundMarkers,
-    }, strength);
+    }, state.phase === "searching" ? directionalStrength(angle) : 0);
   });
   return () => {
     window.removeEventListener("resize", resize);

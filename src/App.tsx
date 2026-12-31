@@ -12,7 +12,8 @@ interface AudioSystem {
   sourceGain: GainNode;
 }
 
-const sourceGainLevel = 0.0125;
+const sourceGainLevel = 0.025;
+const tunedGainLevel = 0.0125;
 
 const initialReading: RadarReading = {
   azimuth: "000.0", elevation: "+00.0", strength: 0, locked: false, activeMarker: null, foundMarkers: [],
@@ -34,7 +35,7 @@ export default function App() {
   const radarRef = useRef<RadarState>({ yaw: 0, pitch: 0, frequency: 500, targetIndex: 0, foundCount: 0, phase: "idle" });
   const audioRef = useRef<AudioSystem | null>(null);
   const soundRef = useRef(false);
-  const strengthRef = useRef(0);
+  const directionStrengthRef = useRef(0);
   const [reading, setReading] = useState(initialReading);
   const [frequency, setFrequency] = useState(500);
   const [phase, setPhase] = useState<RadarState["phase"]>("idle");
@@ -58,7 +59,7 @@ export default function App() {
     if (!canvas) return;
     let disposeRadar: (() => void) | undefined;
     try {
-      disposeRadar = createRadar(canvas, radarRef.current, (next, strength) => {
+      disposeRadar = createRadar(canvas, radarRef.current, (next, directionStrength) => {
         const state = radarRef.current;
         if (next.locked && state.phase === "searching") {
           setBurstIndex(state.targetIndex);
@@ -75,12 +76,12 @@ export default function App() {
           if (document.pointerLockElement === canvas) document.exitPointerLock();
         }
         setReading((previous) => sameReading(previous, next) ? previous : next);
-        if (strengthRef.current !== strength) {
-          strengthRef.current = strength;
+        if (directionStrengthRef.current !== directionStrength) {
+          directionStrengthRef.current = directionStrength;
           const audio = audioRef.current;
           if (audio) {
             audio.sourceGain.gain.setTargetAtTime(
-              soundRef.current && state.phase === "searching" ? sourceGainLevel * strength : 0,
+              soundRef.current && state.phase === "searching" ? sourceGainLevel * directionStrength : 0,
               audio.context.currentTime, 0.03,
             );
           }
@@ -158,8 +159,8 @@ export default function App() {
       audio.signal.frequency.setTargetAtTime(source.frequency, audio.context.currentTime, 0.02);
       soundRef.current = true;
       setSoundEnabled(true);
-      audio.tunedGain.gain.setTargetAtTime(0.025, audio.context.currentTime, 0.03);
-      audio.sourceGain.gain.setTargetAtTime(sourceGainLevel * strengthRef.current, audio.context.currentTime, 0.03);
+      audio.tunedGain.gain.setTargetAtTime(tunedGainLevel, audio.context.currentTime, 0.03);
+      audio.sourceGain.gain.setTargetAtTime(sourceGainLevel * directionStrengthRef.current, audio.context.currentTime, 0.03);
     } catch (error) {
       console.error("音声を開始できませんでした:", error);
       setNotice("音声を開始できませんでした。SOUND を押して再試行してください。");
@@ -208,7 +209,7 @@ export default function App() {
   const nextSource = () => {
     radarRef.current.targetIndex = radarRef.current.foundCount;
     radarRef.current.phase = "searching";
-    strengthRef.current = 0;
+    directionStrengthRef.current = 0;
     setVibrate(false);
     setBurstIndex(null);
     setPhase("searching");

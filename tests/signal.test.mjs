@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { signalStrength } from "../src/signal.ts";
+import { directionalStrength, signalStrength } from "../src/signal.ts";
+
+test("directional strength depends only on direction", () => {
+  assert.equal(directionalStrength(0), 1);
+  assert.ok(Math.abs(directionalStrength(Math.PI / 3) - 0.5) < 1e-12);
+  assert.equal(directionalStrength(Math.PI / 2), 0);
+  assert.equal(directionalStrength(Math.PI), 0);
+});
 
 test("signal strength combines direction and logarithmic frequency attenuation", () => {
   const limit = 2 * Math.SQRT2;
