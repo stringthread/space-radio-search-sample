@@ -1,0 +1,2 @@
+
+.notice{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);padding:10px 15px;background:#102b19;border:1px solid #416b4b;color:#c5f9d1;font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s}.notice.visible{opacity:1}

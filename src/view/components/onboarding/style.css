@@ -1,0 +1,9 @@
+
+.eyebrow{font-family:var(--mono);letter-spacing:.08em}
+.start-screen{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(0,8,4,.72);backdrop-filter:blur(4px)}
+.start-screen.hidden{display:none}.start-card{width:min(440px,calc(100% - 40px));padding:35px;text-align:center;border:1px solid #335d3f;background:rgba(4,20,11,.96);box-shadow:0 0 80px rgba(41,137,69,.12)}
+.start-icon{display:grid;place-items:center;width:53px;height:53px;border:1px solid #496f52;border-radius:50%;margin:0 auto 24px;color:#baffcd;font-size:27px}
+.eyebrow{font-size:9px;color:#a5dbb1}.eyebrow span{color:#476f52}
+.start-card h2{font-size:23px;font-weight:500;letter-spacing:.08em;margin:20px 0 15px}.start-card p{font-size:11px;color:#8baa92;line-height:2.1;margin:0}
+.start-card button{display:flex;align-items:center;justify-content:space-between;width:100%;margin:27px 0 16px;padding:15px 19px;border:0;background:#b6f5c5;color:#092011;cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.08em}.start-card button:hover{background:#ddffe5}.start-card button span{font-size:18px}
+.start-card small{font-size:9px;line-height:1.8;color:#76947d}

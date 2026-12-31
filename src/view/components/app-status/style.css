@@ -1,0 +1,12 @@
+
+.topbar{position:absolute;top:0;left:0;right:0;height:86px;padding:0 4.15%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{font-size:35px;line-height:1;color:#b1ffc5}
+.brand strong,.brand span:not(.brand-mark){display:block}
+.brand strong{font-size:14px;letter-spacing:.18em}
+.brand div span{margin-top:5px;font:8px var(--mono);letter-spacing:.13em;color:#6b9679}
+.topbar-right{font-family:var(--mono);letter-spacing:.08em}
+.topbar-right{font-size:10px;color:#8eb59b}
+.status-dot{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#a4f9bd;box-shadow:0 0 9px #8bffae}
+.topbar-separator{margin:0 12px;color:#345a42}
+@media (max-width:650px){.topbar{height:64px}.brand strong{font-size:11px}.brand div span{font-size:7px}.topbar-right{font-size:8px}}

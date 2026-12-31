@@ -10,6 +10,13 @@ npm run dev
 表示された URL をブラウザで開いてください。プロダクションビルドは `npm run build` で作成できます。表示用フォントの読み込みにはインターネット接続が必要です。
 信号強度のテストは Node.js 24 以降で `npm test` を実行してください。
 
+## ソース構成
+
+- `src/domain`: 信号計算と発信源データ。
+- `src/view/components`: 機能別の画面部品とスタイル。
+- `src/view/audio`: 音声の生成・制御と出力値。
+- `src/view/common`: ページ全体の状態・入力処理と共通スタイル。
+
 ## GitHub Pages への公開
 
 リポジトリの **Settings → Pages → Build and deployment → Source** で **GitHub Actions** を選択してください。その後、`main` ブランチへの push、または Actions の **Deploy to GitHub Pages** の手動実行でビルド・公開されます。リポジトリ名に合わせたパスでビルドされます。

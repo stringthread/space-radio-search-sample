@@ -5,8 +5,9 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { evaluateSignals, isMarkerInRange } from "./signal";
-import { SOURCES } from "./sources";
+import { evaluateSignals, isMarkerInRange } from "../../../domain/signal/signal";
+import type { SearchPhase } from "../../../domain/signal/search";
+import { SOURCES } from "../../../domain/source/sources";
 
 const radians = Math.PI / 180;
 const radius = 80;
@@ -16,7 +17,7 @@ export interface RadarState {
   pitch: number;
   frequency: number;
   foundIndices: number[];
-  phase: "idle" | "searching" | "found" | "clear";
+  phase: SearchPhase;
 }
 
 export interface MarkerPosition {
