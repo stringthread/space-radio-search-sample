@@ -37,6 +37,7 @@ h1{font-size:27px;line-height:1.55;letter-spacing:.04em;margin:28px 0 15px;font-
 .radar-top,.radar-bottom{position:absolute;left:0;right:0;display:flex;justify-content:space-between}.radar-top{top:-31px}.radar-bottom{bottom:-31px}.radar-bottom span:nth-child(2){color:#9df6b3}
 .radar-center{position:absolute;top:50%;left:50%;width:32px;height:32px;transform:translate(-50%,-50%);border:1px solid rgba(171,255,194,.75);border-radius:50%}
 .radar-center:before,.radar-center:after{content:"";position:absolute;background:#b8ffca}.radar-center:before{width:1px;height:46px;left:15px;top:-8px}.radar-center:after{height:1px;width:46px;top:15px;left:-8px}.radar-center span{position:absolute;inset:12px;border-radius:50%;background:#d5ffe0;box-shadow:0 0 10px #a4ffb9}
+.radar-center.locked{border-radius:1px;border-color:#d5ffe0;box-shadow:0 0 10px rgba(164,255,185,.5)}.radar-center.locked span{border-radius:0;transform:rotate(45deg)}
 .frequency-panel{position:absolute;top:19%;right:4.15%;width:150px}
 .frequency-value{display:flex;align-items:baseline;gap:7px;margin-top:27px}.frequency-value strong{font:42px var(--mono);letter-spacing:-.1em;color:#d0ffdb}.frequency-value span{font:11px var(--mono);color:#8cb495}
 .frequency-panel p{font-size:10px;color:#6c8c75;margin:4px 0 0}

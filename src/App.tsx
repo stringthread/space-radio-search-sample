@@ -267,6 +267,7 @@ export default function App() {
     radarRef.current.phase = "searching";
     directionStrengthRef.current = 0;
     discoveryRequestedRef.current = false;
+    setReading((previous) => ({ ...previous, locked: false }));
     setVibrate(false);
     setBurstIndex(null);
     setPhase("searching");
@@ -333,7 +334,7 @@ export default function App() {
       </section>}
       <div className="radar-overlay" aria-hidden="true">
         <div className="radar-top"><span>CELESTIAL SPHERE</span><span>3D ANTENNA VIEW</span></div>
-        <div className="radar-center"><span /></div>
+        <div className={`radar-center${phase === "searching" && reading.locked ? " locked" : ""}`}><span /></div>
         <div className="radar-bottom"><span>FOV / 100°</span><span>●</span><span>ANTENNA VIEW</span></div>
       </div>
       <aside className="frequency-panel" aria-label="周波数調整">
