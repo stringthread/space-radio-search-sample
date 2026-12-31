@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canDiscover, directionalStrength, markerFrequencyStrength } from "../src/signal.ts";
+import { canDiscover, directionalStrength, evaluateSignals, markerFrequencyStrength, sourceStrength } from "../src/signal.ts";
 
 test("directional strength follows the cosine attenuation curve", () => {
   assert.equal(directionalStrength(0), 1);
@@ -9,11 +9,41 @@ test("directional strength follows the cosine attenuation curve", () => {
   assert.equal(directionalStrength(Math.PI), 0);
 });
 
-test("active marker strength follows a Gaussian frequency response", () => {
-  assert.equal(markerFrequencyStrength(0), 1);
-  assert.ok(Math.abs(markerFrequencyStrength(20) - Math.exp(-0.5)) < 1e-12);
-  assert.equal(markerFrequencyStrength(-20), markerFrequencyStrength(20));
-  assert.ok(markerFrequencyStrength(100) < 0.00001);
+test("frequency response is flat within half an octave and Gaussian beyond it", () => {
+  const source = 440;
+  const edgeRatio = Math.sqrt(2);
+  const sigmaRatio = 640 / 440;
+  assert.equal(markerFrequencyStrength(source, source), 1);
+  assert.equal(markerFrequencyStrength(source * edgeRatio, source), 1);
+  assert.equal(markerFrequencyStrength(source / edgeRatio, source), 1);
+  assert.ok(markerFrequencyStrength(source * 2 ** 0.501, source) < 1);
+  const above = markerFrequencyStrength(source * edgeRatio * sigmaRatio, source);
+  const below = markerFrequencyStrength(source / (edgeRatio * sigmaRatio), source);
+  assert.ok(Math.abs(above - Math.exp(-0.5)) < 1e-12);
+  assert.ok(Math.abs(below - above) < 1e-12);
+  assert.ok(Math.abs(markerFrequencyStrength(880 * edgeRatio * sigmaRatio, 880) - above) < 1e-12);
+});
+
+test("frequency attenuation applies to each source only while tuning", () => {
+  const direction = directionalStrength(Math.PI / 4);
+  assert.equal(sourceStrength(direction, 1000, 440, false), direction);
+  assert.equal(sourceStrength(direction, 1000, 440, true), direction * markerFrequencyStrength(1000, 440));
+  assert.equal(sourceStrength(direction, 440, 440, true), direction);
+});
+
+test("multiple undiscovered sources are received and discovered independently", () => {
+  const signals = [
+    { angle: 0, frequency: 500, found: true },
+    { angle: Math.PI / 6, frequency: 600, found: false },
+    { angle: 0, frequency: 700, found: false },
+  ];
+  const result = evaluateSignals(signals, 700);
+  assert.equal(result.strengths[0], 0);
+  assert.ok(result.strengths[1] > 0);
+  assert.equal(result.strengths[2], 1);
+  assert.equal(result.strength, 1);
+  assert.equal(result.lockedIndex, 2);
+  assert.equal(evaluateSignals(signals, 500).lockedIndex, null);
 });
 
 test("discovery requires an exact frequency and direction within half a degree", () => {

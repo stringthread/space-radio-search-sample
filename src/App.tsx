@@ -2,15 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnimationEvent, CSSProperties } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
-import { markerFrequencyStrength } from "./signal";
+import { markerFrequencyStrength, sourceStrength } from "./signal";
 import { SOURCES } from "./sources";
 
 interface AudioSystem {
   context: AudioContext;
   tuned: OscillatorNode;
-  signal: OscillatorNode;
   tunedGain: GainNode;
-  sourceGain: GainNode;
+  sources: { signal: OscillatorNode; gain: GainNode; level: number }[];
 }
 
 const sourceGainLevel = 0.025;
@@ -22,8 +21,20 @@ function setTunedGain(audio: AudioSystem, value: number) {
   audio.tunedGain.gain.setTargetAtTime(value, now, 0.03);
 }
 
+function updateSourceGains(audio: AudioSystem, strengths: readonly number[], frequency: number, tuning: boolean, enabled: boolean) {
+  audio.sources.forEach((source, index) => {
+    const level = enabled
+      ? sourceGainLevel * sourceStrength(strengths[index] ?? 0, frequency, SOURCES[index].frequency, tuning)
+      : 0;
+    if (source.level === level) return;
+    source.level = level;
+    source.gain.gain.setTargetAtTime(level, audio.context.currentTime, 0.03);
+  });
+}
+
 const initialReading: RadarReading = {
-  azimuth: "000.0", elevation: "+00.0", strength: 0, locked: false, activeMarker: null, foundMarkers: [],
+  azimuth: "000.0", elevation: "+00.0", strength: 0, sourceStrengths: SOURCES.map(() => 0),
+  lockedIndex: null, activeMarkers: [], foundMarkers: [],
 };
 
 function sameMarker(a: MarkerPosition | null, b: MarkerPosition | null) {
@@ -32,23 +43,28 @@ function sameMarker(a: MarkerPosition | null, b: MarkerPosition | null) {
 
 function sameReading(a: RadarReading, b: RadarReading) {
   return a.azimuth === b.azimuth && a.elevation === b.elevation && a.strength === b.strength &&
-    a.locked === b.locked && sameMarker(a.activeMarker, b.activeMarker) &&
+    a.lockedIndex === b.lockedIndex &&
+    a.sourceStrengths.length === b.sourceStrengths.length &&
+    a.sourceStrengths.every((strength, index) => strength === b.sourceStrengths[index]) &&
+    a.activeMarkers.length === b.activeMarkers.length &&
+    a.activeMarkers.every((marker, index) => sameMarker(marker, b.activeMarkers[index] ?? null) &&
+      marker.strength === b.activeMarkers[index]?.strength) &&
     a.foundMarkers.length === b.foundMarkers.length &&
     a.foundMarkers.every((marker, index) => sameMarker(marker, b.foundMarkers[index] ?? null));
 }
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const radarRef = useRef<RadarState>({ yaw: 0, pitch: 0, frequency: 500, targetIndex: 0, foundCount: 0, phase: "idle" });
+  const radarRef = useRef<RadarState>({ yaw: 0, pitch: 0, frequency: 500, foundIndices: [], phase: "idle" });
   const audioRef = useRef<AudioSystem | null>(null);
   const soundRef = useRef(false);
-  const directionStrengthRef = useRef(0);
+  const directionStrengthsRef = useRef<number[]>(SOURCES.map(() => 0));
   const discoveryRequestedRef = useRef(false);
   const isolatingRef = useRef(false);
   const [reading, setReading] = useState(initialReading);
   const [frequency, setFrequency] = useState(500);
   const [phase, setPhase] = useState<RadarState["phase"]>("idle");
-  const [foundCount, setFoundCount] = useState(0);
+  const [foundIndices, setFoundIndices] = useState<number[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isolating, setIsolating] = useState(false);
   const [vibrate, setVibrate] = useState(false);
@@ -61,7 +77,10 @@ export default function App() {
     radarRef.current.frequency = next;
     setFrequency(next);
     const audio = audioRef.current;
-    if (audio) audio.tuned.frequency.setTargetAtTime(next, audio.context.currentTime, 0.02);
+    if (audio) {
+      audio.tuned.frequency.setTargetAtTime(next, audio.context.currentTime, 0.02);
+      updateSourceGains(audio, directionStrengthsRef.current, next, isolatingRef.current, soundRef.current);
+    }
   }, []);
 
   useEffect(() => {
@@ -73,31 +92,24 @@ export default function App() {
         const state = radarRef.current;
         const discoveryRequested = discoveryRequestedRef.current;
         discoveryRequestedRef.current = false;
-        if (discoveryRequested && next.locked && state.phase === "searching") {
-          setBurstIndex(state.targetIndex);
-          state.foundCount += 1;
-          state.phase = state.foundCount === SOURCES.length ? "clear" : "found";
-          setFoundCount(state.foundCount);
+        if (discoveryRequested && next.lockedIndex !== null && state.phase === "searching") {
+          setBurstIndex(next.lockedIndex);
+          state.foundIndices = [...state.foundIndices, next.lockedIndex];
+          state.phase = state.foundIndices.length === SOURCES.length ? "clear" : "found";
+          setFoundIndices(state.foundIndices);
           setPhase(state.phase);
           setVibrate(true);
           const audio = audioRef.current;
           if (audio) {
             setTunedGain(audio, 0);
-            audio.sourceGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
           }
           if (document.pointerLockElement === canvas) document.exitPointerLock();
         }
         setReading((previous) => sameReading(previous, next) ? previous : next);
-        if (directionStrengthRef.current !== next.strength) {
-          directionStrengthRef.current = next.strength;
-          const audio = audioRef.current;
-          if (audio) {
-            audio.sourceGain.gain.setTargetAtTime(
-              soundRef.current && state.phase === "searching" ? sourceGainLevel * next.strength : 0,
-              audio.context.currentTime, 0.03,
-            );
-          }
-        }
+        directionStrengthsRef.current = next.sourceStrengths;
+        const audio = audioRef.current;
+        if (audio) updateSourceGains(audio, next.sourceStrengths, state.frequency, isolatingRef.current,
+          soundRef.current && state.phase === "searching");
       });
     } catch (error) {
       console.error("レーダーを初期化できませんでした:", error);
@@ -126,7 +138,8 @@ export default function App() {
       setIsolating(active);
       const audio = audioRef.current;
       if (audio && soundRef.current && radarRef.current.phase === "searching") {
-        setTunedGain(audio, active ? 0 : tunedGainLevel);
+        setTunedGain(audio, active ? tunedGainLevel : 0);
+        updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, active, true);
       }
     };
     const mouseDown = (event: MouseEvent) => {
@@ -180,28 +193,31 @@ export default function App() {
       if (!audioRef.current) {
         const context = new AudioContext();
         const tuned = context.createOscillator();
-        const signal = context.createOscillator();
         const tunedGain = context.createGain();
-        const sourceGain = context.createGain();
-        tuned.type = signal.type = "sine";
-        tunedGain.gain.value = sourceGain.gain.value = 0;
+        tuned.type = "sine";
+        tunedGain.gain.value = 0;
         tuned.connect(tunedGain).connect(context.destination);
-        signal.connect(sourceGain).connect(context.destination);
         tuned.start();
-        signal.start();
-        audioRef.current = { context, tuned, signal, tunedGain, sourceGain };
+        const sources = SOURCES.map((source) => {
+          const signal = context.createOscillator();
+          const gain = context.createGain();
+          signal.type = "sine";
+          signal.frequency.value = source.frequency;
+          gain.gain.value = 0;
+          signal.connect(gain).connect(context.destination);
+          signal.start();
+          return { signal, gain, level: 0 };
+        });
+        audioRef.current = { context, tuned, tunedGain, sources };
       }
       const audio = audioRef.current;
       await audio.context.resume();
       if (radarRef.current.phase !== "searching") return;
-      const source = SOURCES[radarRef.current.targetIndex];
-      if (!source) throw new Error("発信源が見つかりません。");
       audio.tuned.frequency.setTargetAtTime(radarRef.current.frequency, audio.context.currentTime, 0.02);
-      audio.signal.frequency.setTargetAtTime(source.frequency, audio.context.currentTime, 0.02);
       soundRef.current = true;
       setSoundEnabled(true);
-      setTunedGain(audio, isolatingRef.current ? 0 : tunedGainLevel);
-      audio.sourceGain.gain.setTargetAtTime(sourceGainLevel * directionStrengthRef.current, audio.context.currentTime, 0.03);
+      setTunedGain(audio, isolatingRef.current ? tunedGainLevel : 0);
+      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, isolatingRef.current, true);
     } catch (error) {
       console.error("音声を開始できませんでした:", error);
       setNotice("音声を開始できませんでした。SOUND を押して再試行してください。");
@@ -218,7 +234,7 @@ export default function App() {
     const audio = audioRef.current;
     if (audio) {
       setTunedGain(audio, 0);
-      audio.sourceGain.gain.setTargetAtTime(0, audio.context.currentTime, 0.03);
+      updateSourceGains(audio, directionStrengthsRef.current, radarRef.current.frequency, isolatingRef.current, false);
     }
   };
 
@@ -249,7 +265,8 @@ export default function App() {
   const pulseSound = (event: AnimationEvent<HTMLDivElement>) => {
     if (event.animationName !== "signal-ripple" || event.pseudoElement !== "::after") return;
     const audio = audioRef.current;
-    if (!audio || !soundRef.current || isolatingRef.current || radarRef.current.phase !== "searching" || directionStrengthRef.current <= 0) return;
+    if (!audio || !soundRef.current || !isolatingRef.current || radarRef.current.phase !== "searching" ||
+      !directionStrengthsRef.current.some((strength) => strength > 0)) return;
     const now = audio.context.currentTime;
     audio.tunedGain.gain.cancelScheduledValues(now);
     audio.tunedGain.gain.setValueAtTime(tunedGainLevel * 1.1, now);
@@ -264,11 +281,10 @@ export default function App() {
   };
 
   const nextSource = () => {
-    radarRef.current.targetIndex = radarRef.current.foundCount;
     radarRef.current.phase = "searching";
-    directionStrengthRef.current = 0;
+    directionStrengthsRef.current = SOURCES.map(() => 0);
     discoveryRequestedRef.current = false;
-    setReading((previous) => ({ ...previous, locked: false }));
+    setReading((previous) => ({ ...previous, lockedIndex: null, activeMarkers: [] }));
     setVibrate(false);
     setBurstIndex(null);
     setPhase("searching");
@@ -277,7 +293,8 @@ export default function App() {
   };
 
   const position = (frequency - 200) / 800 * 100;
-  const foundSources = SOURCES.slice(0, foundCount);
+  const foundCount = foundIndices.length;
+  const foundSources = foundIndices.map((index) => SOURCES[index]);
 
   return (
     <main className={`interface${vibrate ? " locked-on" : ""}`} onAnimationEnd={(event) => {
@@ -288,10 +305,11 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className={`signal-border${isolating ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
         style={{ "--signal-strength": phase === "searching" ? reading.strength : 0 } as CSSProperties} />
-      {!isolating && phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
-        left: reading.activeMarker.x, top: reading.activeMarker.y,
-        opacity: reading.strength * 0.28 * markerFrequencyStrength(frequency - SOURCES[reading.activeMarker.index].frequency),
-      }} />}
+      {!isolating && phase === "searching" && reading.activeMarkers.map((marker) =>
+        <div key={marker.index} className="active-source" aria-hidden="true" style={{
+          left: marker.x, top: marker.y,
+          opacity: marker.strength * 0.28 * markerFrequencyStrength(frequency, SOURCES[marker.index].frequency),
+        }} />)}
       {reading.foundMarkers.map((marker) => {
         const source = SOURCES[marker.index];
         if (!source) return null;
@@ -336,7 +354,7 @@ export default function App() {
       </section>}
       <div className="radar-overlay" aria-hidden="true">
         <div className="radar-top"><span>CELESTIAL SPHERE</span><span>3D ANTENNA VIEW</span></div>
-        <div className={`radar-center${phase === "searching" && reading.locked ? " locked" : ""}`}><span /></div>
+        <div className={`radar-center${phase === "searching" && reading.lockedIndex !== null ? " locked" : ""}`}><span /></div>
         <div className="radar-bottom"><span>FOV / 100°</span><span>●</span><span>ANTENNA VIEW</span></div>
       </div>
       <aside className="frequency-panel" aria-label="周波数調整">
@@ -348,7 +366,7 @@ export default function App() {
       </aside>
       {(phase === "found" || phase === "clear") && <section className="mission-result" aria-live="polite">
         <span>{phase === "clear" ? "MISSION COMPLETE" : "SIGNAL IDENTIFIED"} / {foundCount} OF {SOURCES.length}</span>
-        <strong>{phase === "clear" ? "すべての信号を発見しました" : `${SOURCES[foundCount - 1]?.name} を発見`}</strong>
+        <strong>{phase === "clear" ? "すべての信号を発見しました" : `${foundSources[foundCount - 1]?.name} を発見`}</strong>
         {phase === "found" && <button type="button" onClick={nextSource}>次の発信源を探す <span>↗</span></button>}
       </section>}
       <footer className="footer">
@@ -360,7 +378,7 @@ export default function App() {
         <div className="start-icon" aria-hidden="true"><span>✳</span></div>
         <div className="eyebrow">INCOMING TRANSMISSION <span>／</span> 受信準備</div>
         <h2>宇宙に、耳を澄ませる。</h2>
-        <p>マウスで向きを変え、スクロールで周波数を調整。<br />向きと周波数を合わせてクリックし、信号を発見しましょう。<br />ホイールボタンを押すと、発信源の音に集中できます。</p>
+        <p>マウスで向きを変え、スクロールで周波数を調整。<br />向きと周波数を合わせてクリックし、信号を発見しましょう。<br />ホイールボタンを押して調整周波数の音を鳴らせます。</p>
         <button type="button" onClick={start}>探索をはじめる <span>↗</span></button>
         <small>音が流れます。音量にご注意ください。<br />クリックするとカーソルが固定されます。</small>
       </div></div>}

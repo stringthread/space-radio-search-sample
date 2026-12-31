@@ -5,7 +5,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import { Scene } from "@babylonjs/core/scene";
-import { canDiscover, directionalStrength } from "./signal";
+import { evaluateSignals } from "./signal";
 import { SOURCES } from "./sources";
 
 const radians = Math.PI / 180;
@@ -15,8 +15,7 @@ export interface RadarState {
   yaw: number;
   pitch: number;
   frequency: number;
-  targetIndex: number;
-  foundCount: number;
+  foundIndices: number[];
   phase: "idle" | "searching" | "found" | "clear";
 }
 
@@ -26,12 +25,17 @@ export interface MarkerPosition {
   y: number;
 }
 
+export interface ActiveMarker extends MarkerPosition {
+  strength: number;
+}
+
 export interface RadarReading {
   azimuth: string;
   elevation: string;
   strength: number;
-  locked: boolean;
-  activeMarker: MarkerPosition | null;
+  sourceStrengths: number[];
+  lockedIndex: number | null;
+  activeMarkers: ActiveMarker[];
   foundMarkers: MarkerPosition[];
 }
 
@@ -92,11 +96,13 @@ export function createRadar(
     camera.rotation.x = -state.pitch;
     camera.computeWorldMatrix();
     const forward = camera.getDirection(Axis.Z);
-    const target = directions[state.targetIndex];
-    const source = SOURCES[state.targetIndex];
-    if (!target || !source) return;
-    const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(forward, target))));
-    const strength = state.phase === "searching" ? directionalStrength(angle) : 0;
+    const angles = directions.map((target) =>
+      Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(forward, target)))));
+    const signals = evaluateSignals(SOURCES.map((source, index) => ({
+      angle: angles[index],
+      frequency: source.frequency,
+      found: state.phase !== "searching" || state.foundIndices.includes(index),
+    })), state.frequency);
     scene.render();
     const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
     const project = (index: number): MarkerPosition | null => {
@@ -110,9 +116,15 @@ export function createRadar(
         y: Math.round(point.y * canvas.clientHeight / viewport.height),
       };
     };
-    const foundMarkers: MarkerPosition[] = [];
-    for (let i = 0; i < state.foundCount; i++) {
+    const activeMarkers: ActiveMarker[] = [];
+    for (let i = 0; i < SOURCES.length; i++) {
+      if (signals.strengths[i] <= 0 || angles[i] > 3 * radians) continue;
       const marker = project(i);
+      if (marker) activeMarkers.push({ ...marker, strength: signals.strengths[i] });
+    }
+    const foundMarkers: MarkerPosition[] = [];
+    for (const index of state.foundIndices) {
+      const marker = project(index);
       if (marker) foundMarkers.push(marker);
     }
     const azimuthDegrees = ((state.yaw / radians % 360) + 360) % 360;
@@ -120,9 +132,10 @@ export function createRadar(
     onReading({
       azimuth: azimuthDegrees.toFixed(1).padStart(5, "0"),
       elevation: `${elevationDegrees < 0 ? "-" : "+"}${Math.abs(elevationDegrees).toFixed(1).padStart(4, "0")}`,
-      strength,
-      locked: state.phase === "searching" && canDiscover(angle, state.frequency, source.frequency),
-      activeMarker: strength > 0 && angle <= 3 * radians ? project(state.targetIndex) : null,
+      strength: signals.strength,
+      sourceStrengths: signals.strengths,
+      lockedIndex: signals.lockedIndex,
+      activeMarkers,
       foundMarkers,
     });
   });
