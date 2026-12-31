@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnimationEvent, CSSProperties } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
+import { markerFrequencyStrength } from "./signal";
 import { SOURCES } from "./sources";
 
 interface AudioSystem {
@@ -288,7 +289,8 @@ export default function App() {
       <div className={`signal-border${isolating ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
         style={{ "--signal-strength": phase === "searching" ? reading.strength : 0 } as CSSProperties} />
       {!isolating && phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
-        left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength * 0.28,
+        left: reading.activeMarker.x, top: reading.activeMarker.y,
+        opacity: reading.strength * 0.28 * markerFrequencyStrength(frequency - SOURCES[reading.activeMarker.index].frequency),
       }} />}
       {reading.foundMarkers.map((marker) => {
         const source = SOURCES[marker.index];
