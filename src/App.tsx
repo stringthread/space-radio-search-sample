@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AnimationEvent, CSSProperties } from "react";
+import type { AnimationEvent, CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
 import { markerFrequencyStrength, sourceStrength, strongestSourceStrength } from "./signal";
@@ -240,8 +240,8 @@ export default function App() {
     }
   };
 
-  const clickSky = () => {
-    if (radarRef.current.phase !== "searching") return;
+  const clickSky = (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    if (event.button !== 0 || radarRef.current.phase !== "searching") return;
     discoveryRequestedRef.current = true;
     if (document.pointerLockElement !== canvasRef.current) lockPointer();
   };
