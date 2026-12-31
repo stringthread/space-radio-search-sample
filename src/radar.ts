@@ -26,14 +26,14 @@ export interface MarkerPosition {
 }
 
 export interface ActiveMarker extends MarkerPosition {
-  strength: number;
+  directionalStrength: number;
 }
 
 export interface RadarReading {
   azimuth: string;
   elevation: string;
-  strength: number;
-  sourceStrengths: number[];
+  strongestDirectionalStrength: number;
+  directionalStrengths: number[];
   lockedIndex: number | null;
   activeMarkers: ActiveMarker[];
   foundMarkers: MarkerPosition[];
@@ -120,7 +120,7 @@ export function createRadar(
     for (let i = 0; i < SOURCES.length; i++) {
       if (signals.strengths[i] <= 0 || !isMarkerInRange(angles[i])) continue;
       const marker = project(i);
-      if (marker) activeMarkers.push({ ...marker, strength: signals.strengths[i] });
+      if (marker) activeMarkers.push({ ...marker, directionalStrength: signals.strengths[i] });
     }
     const foundMarkers: MarkerPosition[] = [];
     for (const index of state.foundIndices) {
@@ -132,8 +132,8 @@ export function createRadar(
     onReading({
       azimuth: azimuthDegrees.toFixed(1).padStart(5, "0"),
       elevation: `${elevationDegrees < 0 ? "-" : "+"}${Math.abs(elevationDegrees).toFixed(1).padStart(4, "0")}`,
-      strength: signals.strength,
-      sourceStrengths: signals.strengths,
+      strongestDirectionalStrength: signals.strength,
+      directionalStrengths: signals.strengths,
       lockedIndex: signals.lockedIndex,
       activeMarkers,
       foundMarkers,

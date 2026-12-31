@@ -1,7 +1,7 @@
 // aLorenzが45°で約0.1になるように設定。
 const directionalLambda = 20.7;
-const markerFrequencySigma = Math.log2(1 + 200 / 440);
-const markerFrequencyFlatWidth = 0.5;
+const frequencySigma = Math.log2(1 + 200 / 440);
+const frequencyFlatWidth = 0.5;
 
 export function directionalStrength(angle: number): number {
   const cosine = Math.cos(angle);
@@ -10,15 +10,15 @@ export function directionalStrength(angle: number): number {
   return (aLorenz * 2) / 3 + aPeak / 3;
 }
 
-export function markerFrequencyStrength(
+export function frequencyStrength(
   frequency: number,
   sourceFrequency: number,
 ): number {
   const distance = Math.max(
     0,
-    Math.abs(Math.log2(frequency / sourceFrequency)) - markerFrequencyFlatWidth,
+    Math.abs(Math.log2(frequency / sourceFrequency)) - frequencyFlatWidth,
   );
-  return Math.exp(-0.5 * (distance / markerFrequencySigma) ** 2);
+  return Math.exp(-0.5 * (distance / frequencySigma) ** 2);
 }
 
 export function isMarkerInRange(angle: number): boolean {
@@ -33,7 +33,7 @@ export function sourceStrength(
 ): number {
   return (
     directionStrength *
-    (tuned ? markerFrequencyStrength(frequency, sourceFrequency) : 1)
+    (tuned ? frequencyStrength(frequency, sourceFrequency) : 1)
   );
 }
 
