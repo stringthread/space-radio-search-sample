@@ -226,11 +226,9 @@ export default function App() {
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />
       {phase === "searching" && reading.strength > 0 && <div className="signal-border" aria-hidden="true"
-        style={{ "--signal-strength": reading.strength } as CSSProperties}>
-        <div className="signal-border-ripple" />
-      </div>}
+        style={{ "--signal-strength": reading.strength } as CSSProperties} />}
       {phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
-        left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength * 0.4,
+        left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength * 0.28,
       }} />}
       {reading.foundMarkers.map((marker) => {
         const source = SOURCES[marker.index];
