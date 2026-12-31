@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnimationEvent, CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
-import { markerFrequencyStrength, sourceStrength, strongestSourceStrength } from "./signal";
+import { markerFrequencyStrength, sourceStrength } from "./signal";
 import { SOURCES } from "./sources";
 
 interface AudioSystem {
@@ -279,11 +279,6 @@ export default function App() {
   const position = (frequency - 200) / 800 * 100;
   const foundCount = foundIndices.length;
   const foundSources = foundIndices.map((index) => SOURCES[index]);
-  const borderStrength = strongestSourceStrength(SOURCES.map((source, index) => ({
-    strength: reading.sourceStrengths[index] ?? 0,
-    frequency: source.frequency,
-  })), frequency, tuningMode);
-
   return (
     <main className={`interface${vibrate ? " locked-on" : ""}`} onAnimationEnd={(event) => {
       if (event.target === event.currentTarget) setVibrate(false);
@@ -291,8 +286,7 @@ export default function App() {
       <canvas ref={canvasRef} id="sky" aria-label="電波探索レーダー" onClick={clickSky} />
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />
-      <div className={`signal-border${tuningMode ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound}
-        style={{ "--signal-strength": phase === "searching" ? borderStrength : 0 } as CSSProperties} />
+      <div className={`signal-border${tuningMode ? " no-pulse" : ""}`} aria-hidden="true" onAnimationIteration={pulseSound} />
       {tuningMode && phase === "searching" && reading.activeMarkers.map((marker) =>
         <div key={marker.index} className="active-source" aria-hidden="true" style={{
           left: marker.x, top: marker.y,
