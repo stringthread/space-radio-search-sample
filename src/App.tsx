@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { createRadar } from "./radar";
 import type { MarkerPosition, RadarReading, RadarState } from "./radar";
 import { SOURCES } from "./sources";
@@ -38,6 +39,7 @@ export default function App() {
   const [foundCount, setFoundCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [vibrate, setVibrate] = useState(false);
+  const [burstIndex, setBurstIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
 
   const changeFrequency = useCallback((delta: number) => {
@@ -57,6 +59,7 @@ export default function App() {
       disposeRadar = createRadar(canvas, radarRef.current, (next, strength) => {
         const state = radarRef.current;
         if (next.locked && state.phase === "searching") {
+          setBurstIndex(state.targetIndex);
           state.foundCount += 1;
           state.phase = state.foundCount === SOURCES.length ? "clear" : "found";
           setFoundCount(state.foundCount);
@@ -121,6 +124,12 @@ export default function App() {
     const timer = window.setTimeout(() => setNotice(""), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (burstIndex === null) return;
+    const timer = window.setTimeout(() => setBurstIndex(null), 1000);
+    return () => window.clearTimeout(timer);
+  }, [burstIndex]);
 
   const enableSound = async () => {
     try {
@@ -199,24 +208,29 @@ export default function App() {
     radarRef.current.phase = "searching";
     strengthRef.current = 0;
     setVibrate(false);
+    setBurstIndex(null);
     setPhase("searching");
     if (soundRef.current) void enableSound();
     lockPointer();
   };
 
   const position = (frequency - 200) / 800 * 100;
-  const activeSource = SOURCES[radarRef.current.targetIndex];
-  const blur = activeSource ? Math.min(20, Math.abs(frequency - activeSource.frequency) * 0.12) : 0;
   const strength = Math.round(reading.strength * 100);
   const foundSources = SOURCES.slice(0, foundCount);
 
   return (
-    <main className={`interface${vibrate ? " locked-on" : ""}`} onAnimationEnd={() => setVibrate(false)}>
+    <main className={`interface${vibrate ? " locked-on" : ""}`} onAnimationEnd={(event) => {
+      if (event.target === event.currentTarget) setVibrate(false);
+    }}>
       <canvas ref={canvasRef} id="sky" aria-label="電波探索レーダー" onClick={lockPointer} />
       <div className="scanlines" aria-hidden="true" />
       <div className="vignette" aria-hidden="true" />
+      {phase === "searching" && reading.strength > 0 && <div className="signal-border" aria-hidden="true"
+        style={{ "--signal-strength": reading.strength } as CSSProperties}>
+        <div className="signal-border-ripple" />
+      </div>}
       {phase === "searching" && reading.activeMarker && <div className="active-source" aria-hidden="true" style={{
-        left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength, filter: `blur(${blur}px)`,
+        left: reading.activeMarker.x, top: reading.activeMarker.y, opacity: reading.strength * 0.4,
       }} />}
       {reading.foundMarkers.map((marker) => {
         const source = SOURCES[marker.index];
@@ -225,6 +239,11 @@ export default function App() {
         const up = marker.y > (canvasRef.current?.clientHeight ?? 0) - 160;
         return <div key={source.id} className={`found-marker${flip ? " flip" : ""}${up ? " up" : ""}`} style={{ left: marker.x, top: marker.y }}>
           <span className="found-marker-dot" />
+          {burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
+            <span className="discovery-ripple" />
+            {Array.from({ length: 8 }, (_, index) => <span key={index} className="discovery-particle"
+              style={{ "--angle": `${index * 45}deg` } as CSSProperties} />)}
+          </span>}
           <div className="source-tooltip">
             <span className="tooltip-code">{source.id} / SIGNAL FOUND</span>
             <strong>{source.name}</strong>

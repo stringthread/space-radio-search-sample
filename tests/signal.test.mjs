@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { signalStrength } from "../src/signal.ts";
+
+test("signal strength combines direction and logarithmic frequency attenuation", () => {
+  const limit = 2 * Math.SQRT2;
+  assert.equal(signalStrength(0, 500, 500), 1);
+  assert.ok(Math.abs(signalStrength(Math.PI / 3, 500 * Math.sqrt(limit), 500) - Math.SQRT1_2 / 2) < 1e-12);
+  assert.equal(signalStrength(Math.PI / 2, 500, 500), 0);
+  assert.equal(signalStrength(Math.PI, 500, 500), 0);
+  assert.ok(Math.abs(signalStrength(0, 500 / Math.sqrt(limit), 500) - Math.SQRT1_2) < 1e-12);
+});
+
+test("frequency attenuation stays zero at and beyond both limits", () => {
+  const limit = 2 * Math.SQRT2;
+  for (const ratio of [1 / limit, 1 / (limit * 2), limit, limit * 2]) {
+    assert.equal(signalStrength(0, ratio, 1), 0);
+  }
+});

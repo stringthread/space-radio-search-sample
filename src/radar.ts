@@ -5,6 +5,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import { Scene } from "@babylonjs/core/scene";
+import { signalStrength } from "./signal";
 import { SOURCES } from "./sources";
 
 const radians = Math.PI / 180;
@@ -95,7 +96,7 @@ export function createRadar(
     const source = SOURCES[state.targetIndex];
     if (!target || !source) return;
     const angle = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(forward, target))));
-    const strength = state.phase === "searching" ? Math.max(0, 1 - angle / (45 * radians)) : 0;
+    const strength = state.phase === "searching" ? signalStrength(angle, state.frequency, source.frequency) : 0;
     scene.render();
     const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
     const project = (index: number): MarkerPosition | null => {
@@ -121,7 +122,7 @@ export function createRadar(
       elevation: `${elevationDegrees < 0 ? "-" : "+"}${Math.abs(elevationDegrees).toFixed(1).padStart(4, "0")}`,
       strength,
       locked: state.phase === "searching" && angle <= 3 * radians && state.frequency === source.frequency,
-      activeMarker: strength > 0 ? project(state.targetIndex) : null,
+      activeMarker: strength > 0 && angle <= 3 * radians ? project(state.targetIndex) : null,
       foundMarkers,
     }, strength);
   });
