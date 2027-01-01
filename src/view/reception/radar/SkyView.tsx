@@ -33,8 +33,8 @@ export function SkyView({ canvasRef, onClick, onPulse, tuningMode, phase, readin
       const flip = marker.x > (canvasRef.current?.clientWidth ?? 0) - 260;
       const up = marker.y > (canvasRef.current?.clientHeight ?? 0) - 160;
       return <div key={source.id} className={`found-marker${flip ? " flip" : ""}${up ? " up" : ""}`} style={{ left: marker.x, top: marker.y }}>
-        {tuningMode && <span className="found-marker-dot" />}
-        {tuningMode && burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
+        <span className="found-marker-dot" />
+        {burstIndex === marker.index && <span className="discovery-effect" aria-hidden="true">
           <span className="discovery-ripple" />
           {Array.from({ length: 8 }, (_, index) => <span key={index} className="discovery-particle"
             style={{ "--angle": `${index * 45}deg` } as CSSProperties} />)}
