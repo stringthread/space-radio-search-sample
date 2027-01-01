@@ -2,7 +2,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { Scene } from "@babylonjs/core/scene";
-import { SOURCES } from "../../../domain/source/sources";
+import { sourceDirections } from "../../../domain/signal/reception";
 
 export const radians = Math.PI / 180;
 export const radius = 80;
@@ -39,9 +39,5 @@ export function createGrid(scene: Scene): void {
 }
 
 export function createSourceDirections(): Vector3[] {
-  return SOURCES.map(({ azimuth, elevation }) => new Vector3(
-    Math.sin(azimuth * radians) * Math.cos(elevation * radians),
-    Math.sin(elevation * radians),
-    Math.cos(azimuth * radians) * Math.cos(elevation * radians),
-  ));
+  return sourceDirections.map(({ x, y, z }) => new Vector3(x, y, z));
 }

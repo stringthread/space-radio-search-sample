@@ -1,6 +1,6 @@
-import type { RadarState } from "./radar";
+import type { SearchPhase } from "../../../domain/signal/search";
 
-export function RadarOverlay({ phase, lockedIndex }: { phase: RadarState["phase"]; lockedIndex: number | null }) {
+export function RadarOverlay({ phase, lockedIndex }: { phase: SearchPhase; lockedIndex: number | null }) {
   return <>
     <div className="radar-overlay" aria-hidden="true">
       <div className="radar-top"><span>CELESTIAL SPHERE</span><span>3D ANTENNA VIEW</span></div>

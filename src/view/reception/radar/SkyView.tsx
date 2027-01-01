@@ -1,6 +1,7 @@
 import type { AnimationEventHandler, CSSProperties, MouseEventHandler, RefObject } from "react";
 import { SOURCES } from "../../../domain/source/sources";
-import type { RadarReading, RadarState } from "./radar";
+import type { SearchPhase } from "../../../domain/signal/search";
+import type { RadarReading } from "./radar";
 import { useMarkerOpacity } from "./useMarkerOpacity";
 
 interface SkyViewProps {
@@ -8,7 +9,7 @@ interface SkyViewProps {
   onClick: MouseEventHandler<HTMLCanvasElement>;
   onPulse: AnimationEventHandler<HTMLDivElement>;
   tuningMode: boolean;
-  phase: RadarState["phase"];
+  phase: SearchPhase;
   reading: RadarReading;
   frequency: number;
   burstIndex: number | null;

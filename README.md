@@ -13,9 +13,11 @@ npm run dev
 ## ソース構成
 
 - `src/domain`: 信号計算と発信源データ。
-- `src/view/components`: 機能別の画面部品とスタイル。
-- `src/view/audio`: 音声の生成・制御と出力値。
-- `src/view/common`: ページ全体の状態・入力処理と共通スタイル。
+- `src/view/reception`: 受信、レーダー描画、音声の生成と更新。
+- `src/view/frequency`: 周波数と調整音モードの操作・表示。
+- `src/view/discovery`: 発見・探索再開の処理と表示。
+- `src/view/components`: その他の画面部品とスタイル。
+- `src/view/common`: ページ全体の状態・入力の配線と共通スタイル。
 
 ## GitHub Pages への公開
 

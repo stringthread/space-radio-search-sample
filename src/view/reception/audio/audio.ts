@@ -1,4 +1,4 @@
-import { SOURCES } from "../../domain/source/sources";
+import { SOURCES } from "../../../domain/source/sources";
 import type { useAudioOutput } from "./useAudioOutput";
 
 export interface AudioSystem {

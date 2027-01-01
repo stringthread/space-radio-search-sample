@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { sourceStrength } from "../../domain/signal/signal";
+import { sourceStrength } from "../../../domain/signal/signal";
 
 const sourceGainLevel = 0.025;
 const tunedGainLevel = 0.0125;
