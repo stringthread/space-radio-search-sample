@@ -4,6 +4,7 @@ import type { SearchPhase } from "../../domain/signal/search";
 import { SOURCES } from "../../domain/source/sources";
 import type { SearchSession } from "../common/searchSession";
 import { setTunedGain } from "../reception/audio/audio";
+import { playFoundSound } from "./audio";
 
 export function useDiscovery(
   sessionRef: RefObject<SearchSession>,
@@ -28,55 +29,84 @@ export function useDiscovery(
     }
     try {
       const result = canvas.requestPointerLock();
-      if (result) void result.catch((error: unknown) => {
-        console.error("マウスを固定できませんでした:", error);
-        setNotice("マウスを固定できませんでした。画面をクリックして再試行してください。");
-      });
+      if (result)
+        void result.catch((error: unknown) => {
+          console.error("マウスを固定できませんでした:", error);
+          setNotice(
+            "マウスを固定できませんでした。画面をクリックして再試行してください。",
+          );
+        });
     } catch (error) {
       console.error("マウスを固定できませんでした:", error);
-      setNotice("マウスを固定できませんでした。画面をクリックして再試行してください。");
+      setNotice(
+        "マウスを固定できませんでした。画面をクリックして再試行してください。",
+      );
     }
   }, [canvasRef, setNotice]);
 
-  const clickSky = useCallback((event: ReactMouseEvent<HTMLCanvasElement>) => {
-    const state = sessionRef.current;
-    if (event.button !== 0 || state.phase !== "searching") return;
-    state.discoveryRequested = true;
-    if (document.pointerLockElement !== canvasRef.current) lockPointer();
-  }, [canvasRef, lockPointer, sessionRef]);
+  const clickSky = useCallback(
+    (event: ReactMouseEvent<HTMLCanvasElement>) => {
+      const state = sessionRef.current;
+      if (event.button !== 0 || state.phase !== "searching") return;
+      state.discoveryRequested = true;
+      if (document.pointerLockElement !== canvasRef.current) lockPointer();
+    },
+    [canvasRef, lockPointer, sessionRef],
+  );
 
-  const processDiscovery = useCallback((lockedIndex: number | null) => {
-    const state = sessionRef.current;
-    const requested = state.discoveryRequested;
-    state.discoveryRequested = false;
-    if (!requested || lockedIndex === null || state.phase !== "searching") return;
-    setBurstIndex(lockedIndex);
-    state.foundIndices = [...state.foundIndices, lockedIndex];
-    state.phase = state.foundIndices.length === SOURCES.length ? "clear" : "found";
-    setFoundIndices(state.foundIndices);
-    setPhase(state.phase);
-    if (state.audio) setTunedGain(state.audio, 0);
-    if (document.pointerLockElement === canvasRef.current) document.exitPointerLock();
-  }, [canvasRef, sessionRef]);
+  const processDiscovery = useCallback(
+    (lockedIndex: number | null) => {
+      const state = sessionRef.current;
+      const requested = state.discoveryRequested;
+      state.discoveryRequested = false;
+      if (!requested || lockedIndex === null || state.phase !== "searching")
+        return;
+      setBurstIndex(lockedIndex);
+      state.foundIndices = [...state.foundIndices, lockedIndex];
+      state.phase =
+        state.foundIndices.length === SOURCES.length ? "clear" : "found";
+      setFoundIndices(state.foundIndices);
+      setPhase(state.phase);
+      playFoundSound();
+      if (state.audio) setTunedGain(state.audio, 0);
+      if (document.pointerLockElement === canvasRef.current)
+        document.exitPointerLock();
+    },
+    [canvasRef, sessionRef],
+  );
 
-  const start = useCallback((enableSound: () => Promise<void>) => {
-    sessionRef.current.phase = "searching";
-    setPhase("searching");
-    void enableSound();
-    lockPointer();
-  }, [lockPointer, sessionRef]);
+  const start = useCallback(
+    (enableSound: () => Promise<void>) => {
+      sessionRef.current.phase = "searching";
+      setPhase("searching");
+      void enableSound();
+      lockPointer();
+    },
+    [lockPointer, sessionRef],
+  );
 
-  const nextSource = useCallback((enableSound: () => Promise<void>, clearReading: () => void) => {
-    const state = sessionRef.current;
-    state.phase = "searching";
-    state.directionalStrengths = SOURCES.map(() => 0);
-    state.discoveryRequested = false;
-    clearReading();
-    setBurstIndex(null);
-    setPhase("searching");
-    if (state.soundEnabled) void enableSound();
-    lockPointer();
-  }, [lockPointer, sessionRef]);
+  const nextSource = useCallback(
+    (enableSound: () => Promise<void>, clearReading: () => void) => {
+      const state = sessionRef.current;
+      state.phase = "searching";
+      state.directionalStrengths = SOURCES.map(() => 0);
+      state.discoveryRequested = false;
+      clearReading();
+      setBurstIndex(null);
+      setPhase("searching");
+      if (state.soundEnabled) void enableSound();
+      lockPointer();
+    },
+    [lockPointer, sessionRef],
+  );
 
-  return { phase, foundIndices, burstIndex, clickSky, processDiscovery, start, nextSource };
+  return {
+    phase,
+    foundIndices,
+    burstIndex,
+    clickSky,
+    processDiscovery,
+    start,
+    nextSource,
+  };
 }
