@@ -34,11 +34,19 @@ export function resumeAudioSystem(audio: AudioSystem) {
 }
 
 export function closeAudioSystem(audio: AudioSystem) {
-  void audio.context.close().catch((error: unknown) => console.error("音声を終了できませんでした:", error));
+  void audio.context
+    .close()
+    .catch((error: unknown) =>
+      console.error("音声を終了できませんでした:", error),
+    );
 }
 
 export function setTunedFrequency(audio: AudioSystem, frequency: number) {
-  audio.tuned.frequency.setTargetAtTime(frequency, audio.context.currentTime, 0.02);
+  audio.tuned.frequency.setTargetAtTime(
+    frequency,
+    audio.context.currentTime,
+    0.02,
+  );
 }
 
 export function setTunedGain(audio: AudioSystem, value: number) {
@@ -47,17 +55,49 @@ export function setTunedGain(audio: AudioSystem, value: number) {
   audio.tunedGain.gain.setTargetAtTime(value, now, 0.03);
 }
 
-export function updateSourceGains(audio: AudioSystem, strengths: readonly number[], frequency: number, tuning: boolean, enabled: boolean,
-  sourceGain: ReturnType<typeof useAudioOutput>["sourceGain"]) {
+export function playVibrationSound(audio: AudioSystem) {
+  const oscillator = audio.context.createOscillator();
+  const gain = audio.context.createGain();
+  const startTime = audio.context.currentTime;
+  oscillator.type = "square";
+  oscillator.frequency.value = 100;
+  gain.gain.value = 0.05;
+  oscillator.connect(gain).connect(audio.context.destination);
+  oscillator.onended = () => {
+    oscillator.disconnect();
+    gain.disconnect();
+  };
+  oscillator.start(startTime);
+  oscillator.stop(startTime + 0.2);
+}
+
+export function updateSourceGains(
+  audio: AudioSystem,
+  strengths: readonly number[],
+  frequency: number,
+  tuning: boolean,
+  enabled: boolean,
+  sourceGain: ReturnType<typeof useAudioOutput>["sourceGain"],
+) {
   audio.sources.forEach((source, index) => {
-    const level = sourceGain(strengths[index] ?? 0, frequency, SOURCES[index].frequency, tuning, enabled);
+    const level = sourceGain(
+      strengths[index] ?? 0,
+      frequency,
+      SOURCES[index].frequency,
+      tuning,
+      enabled,
+    );
     if (source.level === level) return;
     source.level = level;
     source.gain.gain.setTargetAtTime(level, audio.context.currentTime, 0.03);
   });
 }
 
-export function pulseTunedGain(audio: AudioSystem, pulseGain: number, tunedGain: number) {
+export function pulseTunedGain(
+  audio: AudioSystem,
+  pulseGain: number,
+  tunedGain: number,
+) {
   const now = audio.context.currentTime;
   audio.tunedGain.gain.cancelScheduledValues(now);
   audio.tunedGain.gain.setValueAtTime(pulseGain, now);

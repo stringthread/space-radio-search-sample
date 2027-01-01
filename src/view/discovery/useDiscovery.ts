@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AnimationEvent, MouseEvent as ReactMouseEvent, RefObject } from "react";
+import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
 import type { SearchPhase } from "../../domain/signal/search";
 import { SOURCES } from "../../domain/source/sources";
 import type { SearchSession } from "../common/searchSession";
@@ -12,7 +12,6 @@ export function useDiscovery(
 ) {
   const [phase, setPhase] = useState<SearchPhase>(sessionRef.current.phase);
   const [foundIndices, setFoundIndices] = useState<number[]>([]);
-  const [vibrate, setVibrate] = useState(false);
   const [burstIndex, setBurstIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -56,7 +55,6 @@ export function useDiscovery(
     state.phase = state.foundIndices.length === SOURCES.length ? "clear" : "found";
     setFoundIndices(state.foundIndices);
     setPhase(state.phase);
-    setVibrate(true);
     if (state.audio) setTunedGain(state.audio, 0);
     if (document.pointerLockElement === canvasRef.current) document.exitPointerLock();
   }, [canvasRef, sessionRef]);
@@ -74,16 +72,11 @@ export function useDiscovery(
     state.directionalStrengths = SOURCES.map(() => 0);
     state.discoveryRequested = false;
     clearReading();
-    setVibrate(false);
     setBurstIndex(null);
     setPhase("searching");
     if (state.soundEnabled) void enableSound();
     lockPointer();
   }, [lockPointer, sessionRef]);
 
-  const endVibration = useCallback((event: AnimationEvent<HTMLElement>) => {
-    if (event.target === event.currentTarget) setVibrate(false);
-  }, []);
-
-  return { phase, foundIndices, vibrate, burstIndex, clickSky, processDiscovery, start, nextSource, endVibration };
+  return { phase, foundIndices, burstIndex, clickSky, processDiscovery, start, nextSource };
 }

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AnimationEvent, RefObject } from "react";
 import { evaluateReception } from "../../domain/signal/reception";
 import { SOURCES } from "../../domain/source/sources";
 import type { SearchSession } from "../common/searchSession";
-import { closeAudioSystem, createAudioSystem, resumeAudioSystem, setTunedFrequency, setTunedGain, updateSourceGains } from "./audio/audio";
+import { closeAudioSystem, createAudioSystem, playVibrationSound, resumeAudioSystem, setTunedFrequency, setTunedGain, updateSourceGains } from "./audio/audio";
 import { useAudioOutput } from "./audio/useAudioOutput";
 import { createRadar } from "./radar/radar";
 import type { MarkerPosition, RadarReading } from "./radar/radar";
@@ -39,6 +39,8 @@ export function useReception(
   const { sourceGain, tunedGain } = useAudioOutput();
   const [reading, setReading] = useState(initialReading);
   const [soundEnabled, setSoundEnabled] = useState(sessionRef.current.soundEnabled);
+  const [vibrate, setVibrate] = useState(false);
+  const previousLockedIndex = useRef<number | null>(null);
 
   const handleMouseMove = useCallback((event: MouseEvent) => {
     const canvas = canvasRef.current;
@@ -59,6 +61,13 @@ export function useReception(
         const state = sessionRef.current;
         const evaluation = evaluateReception(state, direction(state.yaw, state.pitch));
         const next = radar.render(state, evaluation);
+        if (next.lockedIndex !== previousLockedIndex.current) {
+          previousLockedIndex.current = next.lockedIndex;
+          if (next.lockedIndex !== null) {
+            setVibrate(true);
+            if (state.audio && state.soundEnabled) playVibrationSound(state.audio);
+          }
+        }
         processDiscovery(next.lockedIndex);
         setReading((previous) => sameReading(previous, next) ? previous : next);
         state.directionalStrengths = next.directionalStrengths;
@@ -116,8 +125,14 @@ export function useReception(
   }, [enableSound, sessionRef, sourceGain]);
 
   const clearReading = useCallback(() => {
+    previousLockedIndex.current = null;
+    setVibrate(false);
     setReading((previous) => ({ ...previous, lockedIndex: null, activeMarkers: [] }));
   }, []);
 
-  return { reading, soundEnabled, enableSound, toggleSound, clearReading, handleMouseMove };
+  const endVibration = useCallback((event: AnimationEvent<HTMLElement>) => {
+    if (event.target === event.currentTarget) setVibrate(false);
+  }, []);
+
+  return { reading, soundEnabled, vibrate, enableSound, toggleSound, clearReading, handleMouseMove, endVibration };
 }

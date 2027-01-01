@@ -46,7 +46,7 @@ export default function App() {
   const foundCount = discovery.foundIndices.length;
   const foundSources = discovery.foundIndices.map((index) => SOURCES[index]);
   return (
-    <main className={`interface${discovery.vibrate ? " locked-on" : ""}`} onAnimationEnd={discovery.endVibration}>
+    <main className={`interface${reception.vibrate ? " locked-on" : ""}`} onAnimationEnd={reception.endVibration}>
       <SkyView canvasRef={canvasRef} onClick={discovery.clickSky} onPulse={frequency.pulseSound}
         tuningMode={frequency.tuningMode} phase={discovery.phase} reading={reception.reading}
         frequency={frequency.frequency} burstIndex={discovery.burstIndex} />
